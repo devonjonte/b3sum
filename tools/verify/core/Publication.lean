@@ -3,8 +3,8 @@ import Checked
 
 /-! The low byte of DETECTED is either empty or a published repr(u8)
     platform tag ({3,4,5} on x86-64, {6,7} on Arm64). The high byte is
-    independent of that choice. Only valid tags are modeled in `transmute`.
-    No inter-thread visibility claim. -/
+    independent of that choice. `Platform::from_code` decodes valid tags
+    directly without `transmute`. No inter-thread visibility claim. -/
 open Aeneas Aeneas.Std Result actual_api Checked OneBlock
 namespace Launch
 
@@ -21,26 +21,24 @@ private theorem number (hi lo : U8) : (slot hi lo).val = 256 * hi.val + lo.val :
   have b : lo.val < 256 := lo.hBounds
   exact wval (show 256 * hi.val + lo.val < 65536 by omega)
 
+theorem from_code_tag (p : Arch) :
+    platform.Platform.from_code (tag p) = ok (some p) := by
+  cases p <;> rfl
+
+theorem from_code_zero :
+    platform.Platform.from_code 0#u8 = ok none := rfl
+
 theorem tags (p : Arch) :
     UScalar.cast .U8 (read_discriminant p) = tag p ∧ tag p ≠ 0#u8 ∧
-    core.intrinsics.transmute platform.Platform (tag p) = ok p := tag_props p
+    platform.Platform.from_code (tag p) = ok (some p) :=
+  ⟨(tag_props p).1, (tag_props p).2, from_code_tag p⟩
 
-theorem low_byte (hi lo : U8) : low_byte_u16 (slot hi lo) = ok lo := by
-  have hbytes : (slot hi lo).bv.toLEBytes =
-      [(slot hi lo).bv.extractLsb' 0 8, ((slot hi lo).bv >>> 8).extractLsb' 0 8] := by
-    rw [BitVec.toLEBytes.eq_1, ite_eq_left (by decide), BitVec.toLEBytes.eq_1, ite_eq_left (by decide),
-      BitVec.toLEBytes.eq_1, ite_eq_right (by decide)]
-    rfl
-  have h0 : ((slot hi lo).bv.extractLsb' 0 8).toNat = lo.val := by
-    rw [BitVec.extractLsb'_toNat, Nat.shiftRight_zero]
-    change (slot hi lo).val % 256 = lo.val
-    rw [number, Nat.mul_add_mod_self_left]
-    exact Nat.mod_eq_of_lt lo.hBounds
-  have hlo : (⟨(slot hi lo).bv.extractLsb' 0 8⟩ : U8) = lo := UScalar.eq_of_val_eq h0
-  simp only [low_byte_u16, Std.lift, core.num.U16.to_le_bytes, hbytes, List.map_cons, List.map_nil,
-    Array.index_usize, bind_ok]
-  change ok (⟨(slot hi lo).bv.extractLsb' 0 8⟩ : U8) = ok lo
-  rw [hlo]
+theorem low_byte (hi lo : U8) : UScalar.cast .U8 (slot hi lo) = lo := by
+  apply UScalar.eq_of_val_eq
+  rw [UScalar.cast_val_eq, number]
+  change (256 * hi.val + lo.val) % 256 = lo.val
+  rw [Nat.mul_add_mod_self_left]
+  exact Nat.mod_eq_of_lt lo.hBounds
 
 private theorem high (hi lo : U8) : (slot hi lo &&& 65280#u16).val = 256 * hi.val := by
   rw [UScalar.val_and, number, lit]
@@ -84,19 +82,19 @@ theorem inspected (m : Machine) (hi lo : U8)
     (read : m.startup.read ⟨0#u16⟩ .Acquire = ok (slot hi lo)) :
     @platform.is_initialized m = ok (lo != 0#u8) := by
   simp only [platform.is_initialized, initial, core.sync.atomic.AtomicU16Align2U16.load,
-    bind_ok, read, platform.is_initialized_word, low_byte]
+    bind_ok, read, platform.is_initialized_word, Std.lift, low_byte]
 
 theorem published (m : Machine) (hi : U8) (p : Arch)
     (read : m.startup.read ⟨0#u16⟩ .Relaxed = ok (slot hi (tag p))) :
     @platform.Platform.detect m = ok p := by
   simp only [platform.Platform.detect, initial, core.sync.atomic.AtomicU16Align2U16.load,
-    bind_ok, read, low_byte, (tags p).2.1, ↓reduceIte, (tags p).2.2]
+    bind_ok, read, Std.lift, low_byte, from_code_tag]
 
 theorem premature (m : Machine) (hi : U8)
     (read : m.startup.read ⟨0#u16⟩ .Relaxed = ok (slot hi 0#u8)) :
     @platform.Platform.detect m = fail .panic := by
   simp only [platform.Platform.detect, initial, core.sync.atomic.AtomicU16Align2U16.load,
-    bind_ok, read, low_byte, ↓reduceIte, platform.not_initialized, bind_fail]
+    bind_ok, read, Std.lift, low_byte, from_code_zero, platform.not_initialized]
 
 /-- Subsequent reads see the given word. Even the initialization service
     calls would fail on this path. -/

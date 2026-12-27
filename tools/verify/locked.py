@@ -10,12 +10,12 @@ import tomllib
 
 import core_equality
 
-VERSION = '0.20.0+5d7c17810c5c5d1cd4ccf6d8df2e6f29d504d822'
+VERSION = '0.21.0+b3-bcd9g9mgqs46jd7a562vmtgwztdn6hf5tzf1qprmzmjv2bm2y6ph'
 CORE = 'blake3-servil-core'
 ARCHIVES = {
-    'blake3-servil': '05aeba46462e3de2fe7ab167b5342794da5e7de13d4a99f48223a856892b9f0d',
-    CORE: '7c228752fe5d5886ec5c7ac3b915c969931eb6e5cb340631e3348f8f281726dc',
-    'blake3-servil-version': '925ffc479a6f7190cda725b45a2794895a695a5486fc216d61e6c6e897cbae16',
+    'blake3-servil': 'ba138e99d2abbfb814346adb02fc5fc41dce703358551684118514b2f88bca86',
+    CORE: 'b7173f591124b0ee96a21fb6375b0ed80b3dddab4274fb6a815f429bbdaa07c9',
+    'blake3-servil-version': 'bb05a352a9cf0b5d22e9b0ab8ec3ceffa74c79e789070dff543f46cf61cd4eb0',
 }
 REGISTRY = 'registry+https://github.com/rust-lang/crates.io-index'
 CORE_ROOTS = (
@@ -56,9 +56,7 @@ def bind(raw: str, *, arm: bool, pool: bool, release: bool = False) -> str:
     if not pool:
         assert cast not in raw
         detect = 'def platform.Platform.detect : Result platform.Platform := do\n'
-        transmute = 'core.intrinsics.transmute platform.Platform code1'
-        assert raw.count(detect) == 1 and raw.count('transmute') == 1 and raw.count(transmute) == 1
-        assert transmute in raw.split(detect, 1)[1].split('\n\n', 1)[0]
+        assert raw.count(detect) == 1 and 'transmute' not in raw
         for name, count in [('platform.Sme2Turn.', 3 if arm else 2), ('domain.Domain.impl.', 2)]:
             assert text.count('← ' + name) == count, name
             text = text.replace('← ' + name, '← actual_api.' + name)
@@ -222,7 +220,7 @@ def surfaces(raw: Path, target: str, pool: bool) -> dict:
                                             'aad60df79f86266a192edf2f36cb30eed6cc45b38141c2c03ec25ea74e9955e1'),
             'FunsExternal_Template.lean': ('9dcd5a41a95ceded467ba52dddadcb6b0d4fa228dcd522208e237a3d93871d20'
                                            if arm(target) else
-                                           'f94285274675ab91a7c25b85b7059318c696106487472c195ae80c69d55ba2b0'),
+                                           '09a9e554b18982be4a954445f1b28031922307abaaa2935fd1e1a21002a3b896'),
         }
         methods = 'tree.PlatformKernels.Insts.Blake3_servil_coreTreeKernels.'
         expected = {'platform.Platform.compress_in_place', 'ct.eq_32', methods + 'chunks', methods + 'parents',
@@ -435,7 +433,7 @@ DEFINITIONS = (
     'actual_api.platform.words_from_le_bytes_32', 'actual_api.platform.words_from_le_bytes_32_loop.body',
     'actual_api.hash_serial', 'actual_api.hash_serial_from', 'actual_api.hash_serial_cold',
     'actual_api.hash_serial_on', 'actual_api.platform.Platform.simd_degree',
-    'actual_api.low_byte_u16', 'actual_api.initialize', 'actual_api.self_test.ensure',
+    'actual_api.platform.Platform.from_code', 'actual_api.initialize', 'actual_api.self_test.ensure',
     'actual_api.self_test.ensure_slow', 'actual_api.self_test.ensure_slow_loop.body', 'actual_api.self_test.run',
     'actual_api.platform.is_initialized', 'actual_api.platform.is_initialized_word', 'actual_api.platform.with_platform',
     'actual_api.platform.Platform.detect', 'actual_api.platform.Platform.record',

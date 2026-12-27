@@ -22,7 +22,7 @@
 use crate::Args;
 use crate::file_end::{self, CacheRead, InputRole, SMALL_MEM_CAP, StdinContext, StreamId};
 use crate::uring::{IoUringCqe, Uring};
-use blake3::throughput::{Block, Event, Limits, Message, Pipeline, ROOM_LEN, Room, block_on};
+use blake3::throughput::{Block, Blocks, Event, Limits, Message, Pipeline, ROOM_LEN, Room, block_on};
 use core::cell::Cell;
 use core::future::Future;
 use core::mem::MaybeUninit;
@@ -511,7 +511,7 @@ impl WarmBatch {
             }
         }
         let arena_ref: &[MaybeUninit<Block>] = &*arena;
-        let mut items: [(&[Block], usize); WARM_BATCH_SLOTS] = [(&[], 0); WARM_BATCH_SLOTS];
+        let mut items: [Blocks<'_>; WARM_BATCH_SLOTS] = [Blocks::EMPTY; WARM_BATCH_SLOTS];
         let mut digests = [[0u8; blake3::OUT_LEN]; WARM_BATCH_SLOTS];
         for k in 0..count {
             let (_, byte_len) = self.entries[k];
@@ -521,7 +521,7 @@ impl WarmBatch {
             // `byte_len` bytes by the read or copy, zeros to the block's end
             // just above. A Block is 64 plain bytes.
             let slice = unsafe { core::slice::from_raw_parts(arena_ref.as_ptr().add(start).cast::<Block>(), blocks_needed) };
-            items[k] = (slice, byte_len);
+            items[k] = Blocks::from_zero_padded(slice, byte_len).expect("slot tail was zero-padded just above");
         }
         blake3::throughput::hash_each(mode, &items[..count], &mut digests[..count]);
         for k in 0..count {

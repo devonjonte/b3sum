@@ -485,8 +485,8 @@ write error, changing the named-record delimiter and truncating raw output.
 [locked.py](locked.py) checks the `blake3-servil` → `blake3-servil-core`
 → `blake3-servil-version` dependency chain against `Cargo.lock`, the three
 SHA-256-pinned `.crate` archives and the unpacked Cargo files. The locked
-version is `0.20.0+5d7c17810c5c5d1cd4ccf6d8df2e6f29d504d822` (core archive
-`7c228752fe5d5886ec5c7ac3b915c969931eb6e5cb340631e3348f8f281726dc`).
+version is `0.21.0+b3-bcd9g9mgqs46jd7a562vmtgwztdn6hf5tzf1qprmzmjv2bm2y6ph` (core archive
+`b7173f591124b0ee96a21fb6375b0ed80b3dddab4274fb6a815f429bbdaa07c9`).
 Extract the library as a local crate for both MIR profiles. The isolated
 manifest omits only dev dependencies and sets the caller's abort profiles;
 check the resulting offline dependency resolution. No Rust changes or
@@ -495,7 +495,7 @@ by Rust path, source file, declaration line and opacity against **fresh**
 core and pool extractions. The parser also checks the locked `OUT_LEN`
 and `From<[u8; 32]>` call sites against their extracted definitions.
 The adapter adds service parameters, qualifies shadowed `platform` and
-`domain` paths, checks the single `transmute` site inside `Platform::detect`
+`domain` paths, forbids any `transmute` inside the extracted core (`Platform::detect` uses safe `Platform::from_code`)
 and converts only the release PID shift count cast with an exact inverse.
 Account for 13 checked versus wrapping operations and Arm's extra dev-only
 prefetch check. It also verifies that `blake3-servil`'s authenticated crate

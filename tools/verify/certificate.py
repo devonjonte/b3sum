@@ -46,7 +46,7 @@ SERIAL = ('B3sumVerify.Locked.run', 'b3sum_api.hash_slice_32', 'B3sumVerify.Lock
           'actual_api.hasher.le_bytes_loop.body',
           'actual_api.platform.Platform.detect', 'actual_api.platform.Sme2Turn.take')
 STARTUP = ('Launch.afterInit', 'Launch.cold', 'Launch.warm', 'actual_api.initialize',
-           'actual_api.self_test.ensure', 'actual_api.platform.is_initialized', 'actual_api.low_byte_u16',
+           'actual_api.self_test.ensure', 'actual_api.platform.is_initialized', 'actual_api.platform.Platform.from_code',
            'actual_api.self_test.ensure_slow', 'actual_api.self_test.ensure_slow_loop.body',
            'actual_api.self_test.run', 'actual_api.platform.Platform.record',
            'actual_api.platform.Platform.record_loop.body', 'actual_api.platform.with_platform',
@@ -285,8 +285,8 @@ EXECUTION = {
         'B3sumVerify.Delivery.emit', 'b3sum_api.output.print_hash_output', 'b3sum_api.libc.unix.write'),
     'B3sumVerify.Locked.shortPrintRun': SHORT_SERIAL + ('actual_api.Hash.as_bytes', 'B3sumRuntime.b3_hash_as_bytes',
         'B3sumVerify.Delivery.emit', 'b3sum_api.output.print_hash_output', 'b3sum_api.libc.unix.write'),
-    'actual_api.platform.Platform.detect': ('actual_api.low_byte_u16', 'actual_api.platform.not_initialized',
-        'actual_api.core.intrinsics.transmute', 'actual_api.core.sync.atomic.AtomicU16Align2U16.load'),
+    'actual_api.platform.Platform.detect': ('actual_api.platform.Platform.from_code',
+        'actual_api.platform.not_initialized', 'actual_api.core.sync.atomic.AtomicU16Align2U16.load'),
     'B3sumVerify.Delivery.emit': (
         'b3sum_api.output.print_hash_output', 'b3sum_api.output.write_formatted_line',
         'b3sum_api.output.print_hash_output.closure.Insts.CoreOpsFunctionFnOnceTupleMut5OutBufResultTupleError.call_once',

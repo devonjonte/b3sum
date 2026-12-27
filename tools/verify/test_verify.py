@@ -251,7 +251,7 @@ class TestB3sumVerify(unittest.TestCase):
                 (root / name).write_bytes((ROOT / name).read_bytes())
             for file, old, new in [('Cargo.lock', pin, '0' * 64) for pin in locked.ARCHIVES.values()] + [
                     ('Cargo.lock', '"blake3-servil-core",', '"other",'),
-                    ('Cargo.lock', locked.REGISTRY, 'other'), ('Cargo.toml', locked.VERSION, '0.20.0'),
+                    ('Cargo.lock', locked.REGISTRY, 'other'), ('Cargo.toml', locked.VERSION, '0.21.0'),
                     ('Cargo.toml', '"abort"', '"unwind"')]:
                 original = (ROOT / file).read_text()
                 self.assertIn(old, original)
@@ -368,7 +368,7 @@ class TestB3sumVerify(unittest.TestCase):
 
     def test_numbered_namespace_binder_and_zip_warning(self):
         detect = ('def platform.Platform.detect : Result platform.Platform := do\n'
-                  '  core.intrinsics.transmute platform.Platform code1\n\n')
+                  '  platform.Platform.from_code code1\n\n')
         take = ('def platform.Sme2Turn.take\n  (platform : platform.Platform) (sme2_sized : Bool) :\n'
                 '  Result platform.Sme2Turn := ok { platform }\n\n')
         run_fn = ('def self_test.run : Result Std.Usize := do\n'
@@ -387,7 +387,7 @@ class TestB3sumVerify(unittest.TestCase):
         rel_bound = locked.bind(text.replace(slow_dev, slow_rel), arm=False, pool=False, release=True)
         self.assertIn('Std.U64.wrapping_shl 1#u64 (IScalar.hcast .U32 32#i32)', rel_bound)
         for raw in (text * 2, text.replace('impl.flags', 'flags').replace('domain.Domain.', 'other.'), bound,
-                    text.replace('transmute platform.Platform', 'transmute Other')):
+                    text.replace('platform.Platform.from_code', 'core.intrinsics.transmute')):
             with self.assertRaises(AssertionError):
                 locked.bind(raw, arm=False, pool=False, release=False)
         with self.assertRaises(AssertionError):

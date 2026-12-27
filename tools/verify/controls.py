@@ -409,8 +409,14 @@ SERIAL_CONTROLS = (
     ('core_acquire', 'core/src/platform.rs',
      'is_initialized_word(DETECTED.load(core::sync::atomic::Ordering::Acquire))',
      'is_initialized_word(DETECTED.load(core::sync::atomic::Ordering::Relaxed))', 'Publication', 'dev'),
-    ('core_premature', 'core/src/platform.rs', '        if code == 0 {',
-     '        if code == 0 && DETECTED.load(core::sync::atomic::Ordering::Relaxed) == 0 {', 'Publication', 'dev'),
+    ('core_premature', 'core/src/platform.rs',
+     '            Some(platform) => platform,\n'
+     '            None => not_initialized(),',
+     '            Some(platform) => platform,\n'
+     '            None => match Self::from_code((DETECTED.load(core::sync::atomic::Ordering::Relaxed) >> 8) as u8) {\n'
+     '                Some(platform) => platform,\n'
+     '                None => not_initialized(),\n'
+     '            },', 'Publication', 'dev'),
     ('core_mask', 'core/src/platform.rs', '(detected & 0xff00) + platform as u16',
      '(detected & 0x7f00) + platform as u16', 'Publication', 'release'),
     ('core_owner', 'core/src/self_test.rs', '| u64::from(unsafe { getpid() }.cast_unsigned());',
@@ -701,7 +707,8 @@ SERIAL_GOALS = {
                        'load p 24 ⋯ = load q 24 ⋯'),
     'core_acquire': ('Machine.startup.read { initial := 0#u16 } core.sync.atomic.Ordering.Relaxed',
                      '= ok (lo != 0#u8)'),
-    'core_premature': ('if slot hi 0#u8 = 0#u16 then fail Error.panic else ok 0#u8', '= fail Error.panic'),
+    'core_premature': ('let i2 ← slot hi 0#u8 >>> 8#i32 let o1 ← platform.Platform.from_code (UScalar.cast UScalarTy.U8 i2)',
+                       '= fail Error.panic'),
     'core_mask': ('U16.wrapping_add (slot hi old &&& 32512#u16)', '= ok (slot hi new)'),
     'core_owner': ('self_test.ensure_slow_loop (owner pid ||| 1#u64) 0#u64',
                    '= self_test.ensure_slow_loop (owner pid) 0#u64'),

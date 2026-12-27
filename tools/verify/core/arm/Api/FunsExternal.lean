@@ -20,17 +20,9 @@ def tag : Arch → U8
   | .NEON => 6#u8
   | .SME2 => 7#u8
 
-/-- Only the two repr(u8) tags 6 and 7 denote a Platform on Arm. -/
-def core.intrinsics.transmute (_ : Type) (code : U8) : Result platform.Platform :=
-  match code.val with
-  | 6 => .ok .NEON
-  | 7 => .ok .SME2
-  | _ => .fail .undef
-
 theorem tag_props (p : Arch) :
-    UScalar.cast .U8 (read_discriminant p) = tag p ∧ tag p ≠ 0#u8 ∧
-    core.intrinsics.transmute platform.Platform (tag p) = .ok p := by
-  cases p <;> exact ⟨by rfl',by decide,by rfl'⟩
+    UScalar.cast .U8 (read_discriminant p) = tag p ∧ tag p ≠ 0#u8 := by
+  cases p <;> exact ⟨by rfl',by decide⟩
 
 def core.ops.range.Range.contains {I T : Type _} (_ : core.cmp.PartialOrd I I)
     (lo : core.cmp.PartialOrd I T) (hi : core.cmp.PartialOrd T I)

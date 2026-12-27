@@ -22,18 +22,9 @@ def tag : Arch → U8
   | .AVX2 => 4#u8
   | .AVX512 => 5#u8
 
-/-- Only the three repr(u8) tags 3, 4 and 5 denote a Platform on x86-64. -/
-def core.intrinsics.transmute (_ : Type) (code : U8) : Result platform.Platform :=
-  match code.val with
-  | 3 => .ok .SSE41
-  | 4 => .ok .AVX2
-  | 5 => .ok .AVX512
-  | _ => .fail .undef
-
 theorem tag_props (p : Arch) :
-    UScalar.cast .U8 (read_discriminant p) = tag p ∧ tag p ≠ 0#u8 ∧
-    core.intrinsics.transmute platform.Platform (tag p) = .ok p := by
-  cases p <;> exact ⟨by rfl',by decide,by rfl'⟩
+    UScalar.cast .U8 (read_discriminant p) = tag p ∧ tag p ≠ 0#u8 := by
+  cases p <;> exact ⟨by rfl',by decide⟩
 
 -- The extracted Rust path repeats the module name. The actual subtree
 -- and children methods are transparent on x86.
